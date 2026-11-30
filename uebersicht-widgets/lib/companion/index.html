@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="nekomaci-app" content="3">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f8f6f0">
+  <meta name="description" content="A tiny troupe for your desktop. Make a nekomimi clock your own.">
+  <title>Nekomaci — a little company, around the clock.</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>if (new URLSearchParams(location.search).has('widget')) document.documentElement.dataset.mode = 'widget';</script>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="reference-lettering.css">
+  <link rel="stylesheet" href="reference-calendar.css">
+  <link rel="stylesheet" href="widget-settings.css">
+  <link rel="stylesheet" href="desk.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="masthead studio-only">
+    <a class="wordmark" href="#" aria-label="Nekomaci home">
+      <svg class="cat-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 23V5l10 7h4L28 5v18l-7 5H11Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 19h3m6 0h3m-7 5h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      nekomaci<span class="wordmark-dot">.</span>
+    </a>
+    <span class="masthead-sub">ねこまち <span>/</span> DESKTOP COMPANIONS</span>
+    <a class="original-link" href="https://web.archive.org/web/20041019215840/http://haka.sakura.ne.jp/neko/" target="_blank" rel="noreferrer">A little bit of 2004 <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="studio-layout">
+    <section class="workspace" aria-labelledby="page-title">
+      <div class="intro studio-only">
+        <div class="eyebrow"><span></span> SMALL FRIENDS. PASSING TIME.</div>
+        <h1 id="page-title">A little <em>good company.</em></h1>
+        <p>A clock with a cast of characters. An old internet feeling,<br class="wide-only"> made at home on your desktop.</p>
+      </div>
+
+      <div class="desktop-preview" id="desktop-preview" data-wallpaper="paper">
+        <div class="preview-heading studio-only"><span><i></i> LIVE DESKTOP PREVIEW</span><span class="preview-corner">猫との時間</span></div>
+        <div class="desktop-decoration studio-only" aria-hidden="true"><div class="orbit"></div><span>nothing to do.<br>just be here.</span></div>
+        <div class="scene-space" id="scene-space">
+          <div class="scene" id="scene" role="group" aria-label="Nekomimi clock"></div>
+        </div>
+        <div class="preview-bottom studio-only">
+          <span id="day-message">One minute at a time.</span>
+          <div class="wallpaper-picker" role="group" aria-label="Preview wallpaper">
+            <button type="button" class="wallpaper-swatch paper" data-wallpaper="paper" aria-label="Paper wallpaper" aria-pressed="true"></button>
+            <button type="button" class="wallpaper-swatch dusk" data-wallpaper="dusk" aria-label="Dusk wallpaper" aria-pressed="false"></button>
+            <button type="button" class="wallpaper-swatch meadow" data-wallpaper="meadow" aria-label="Meadow wallpaper" aria-pressed="false"></button>
+          </div>
+        </div>
+        <div class="widget-tools widget-only" id="widget-tools">
+          <button type="button" id="widget-shuffle" title="New company" aria-label="Shuffle the characters">↻</button>
+          <button type="button" id="widget-settings" title="Make it yours" aria-label="Open clock settings" aria-expanded="false">⚙</button>
+        </div>
+      </div>
+
+      <div class="under-preview studio-only"><span><span class="live-dot"></span> YOUR TIME, IN GOOD HANDS</span><span id="timezone-label"></span></div>
+
+      <section class="field-notes studio-only" aria-label="About this clock">
+        <div><span class="note-number">01 / THE SPIRIT</span><h2>Characters, not a card.</h2><p>No dashboard. No notifications. Just a little troupe holding the time for you.</p></div>
+        <div><span class="note-number">02 / THE DETAILS</span><h2>Lovingly low-resolution.</h2><p>Original pixel sprites. Paper signs. A calendar that knows what day it is.</p></div>
+        <div><span class="note-number">03 / YOUR DESKTOP</span><h2>A small place to belong.</h2><p>Built for Übersicht today. A lightweight, independent heart for whatever comes next.</p></div>
+      </section>
+    </section>
+
+    <aside class="settings-panel" id="settings-panel" aria-labelledby="settings-title">
+      <div class="panel-heading"><div><span class="eyebrow">THE DRESSING ROOM</span><h2 id="settings-title">Make yourself at home.</h2></div><button class="widget-only close-settings" type="button" id="close-settings" aria-label="Close settings">×</button></div>
+      <div class="setting-section">
+        <div class="setting-label"><h3>The arrangement</h3><span>01</span></div>
+        <div class="layout-options" role="group" aria-label="Clock arrangement">
+          <button type="button" data-layout="parade" data-compact="Gang" aria-label="The whole gang" aria-pressed="true"><span class="layout-icon parade-icon" aria-hidden="true">▥ <i></i> ▥▥ : ▥▥</span><strong>The whole gang</strong><small>Clock + calendar + a friend</small><span class="choice-check" aria-hidden="true">✓</span></button>
+          <button type="button" data-layout="clock" data-compact="Clock" aria-label="Just the time" aria-pressed="false"><span class="layout-icon" aria-hidden="true">▥▥ : ▥▥</span><strong>Just the time</strong><small>Four friends. No distractions.</small><span class="choice-check" aria-hidden="true">✓</span></button>
+          <button type="button" data-layout="small" data-compact="Solo" aria-label="A little companion" aria-pressed="false"><span class="layout-icon" aria-hidden="true">▥ <b>12:34</b></span><strong>A little companion</strong><small>One friend, a smaller footprint</small><span class="choice-check" aria-hidden="true">✓</span></button>
+          <button type="button" data-layout="desk" data-compact="Desk" aria-label="Classic desk" aria-pressed="false"><span class="layout-icon" aria-hidden="true">◷ ▥▥▥▥</span><strong>Classic desk</strong><small>Analog clock + a little system shelf</small><span class="choice-check" aria-hidden="true">✓</span></button>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="setting-label"><h3>Ink on paper</h3><span>02</span></div>
+        <div class="palette-options" role="group" aria-label="Sign ink color">
+          <button type="button" data-palette="sumi" aria-pressed="true"><span style="--swatch:#454344"></span>Sumi</button>
+          <button type="button" data-palette="sakura" aria-pressed="false"><span style="--swatch:#b7647b"></span>Sakura</button>
+          <button type="button" data-palette="moss" aria-pressed="false"><span style="--swatch:#647853"></span>Moss</button>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="setting-label"><h3>A little more you</h3><span>03</span></div>
+        <div class="setting-row"><span>Character size</span><div class="segmented" role="group" aria-label="Character size"><button type="button" data-scale="1" aria-pressed="false">1×</button><button type="button" data-scale="1.5" aria-pressed="true">1.5×</button><button type="button" data-scale="2" aria-pressed="false">2×</button></div></div>
+        <div class="setting-row"><span>Time format</span><div class="segmented" role="group" aria-label="Time format"><button type="button" data-format="12" aria-pressed="false">12h</button><button type="button" data-format="24" aria-pressed="true">24h</button></div></div>
+        <label class="setting-row toggle-row"><span>A calendar, too</span><input type="checkbox" id="calendar-toggle" checked><span class="switch" aria-hidden="true"></span></label>
+        <label class="setting-row toggle-row"><span>A little movement</span><input type="checkbox" id="motion-toggle" checked><span class="switch" aria-hidden="true"></span></label>
+        <div class="setting-row position-row"><span>Desktop corner</span><div class="segmented" role="group" aria-label="Desktop position"><button type="button" data-position="left" aria-label="Bottom left" aria-pressed="true">↙</button><button type="button" data-position="center" aria-label="Bottom center" aria-pressed="false">↓</button><button type="button" data-position="right" aria-label="Bottom right" aria-pressed="false">↘</button></div></div>
+      </div>
+      <button type="button" class="shuffle-button" id="shuffle"><span aria-hidden="true">↻</span> Meet a different little gang</button>
+      <p class="saved-note" id="saved-note" role="status">Your choices stay on this device.</p>
+      <div class="desktop-cta studio-only"><span class="tiny-cat" aria-hidden="true">=^･ω･^=</span><h3>They'd like to stay.</h3><p>Give them a little corner of your Mac.</p><button type="button" id="setup-button">Bring them to my desktop <span aria-hidden="true">↗</span></button></div>
+      <div class="panel-footer"><button type="button" id="reset">Start fresh</button><span>LOCAL-FIRST · NO TRACKING</span></div>
+    </aside>
+  </main>
+
+  <footer class="site-footer studio-only"><span>nekomaci <span class="footer-cross">✳</span> A small thing, made with care.</span><span>Art: 日下こかげ · Original clock: 八ツ墓 · <a href="https://web.archive.org/web/20041019215840/http://haka.sakura.ne.jp/neko/" target="_blank" rel="noreferrer">ねこみみ時計, 2004 ↗</a></span></footer>
+
+  <dialog id="setup-dialog" aria-labelledby="setup-title">
+    <button class="dialog-close" type="button" id="close-setup" aria-label="Close installation instructions">×</button>
+    <span class="eyebrow">A PLACE ON YOUR DESKTOP</span><h2 id="setup-title">Let the gang move in.</h2>
+    <p>Übersicht is the small Mac app that gives these friends a transparent place on your desktop.</p>
+    <ol><li><strong>Install Übersicht</strong><code>brew install --cask ubersicht</code><a href="https://tracesof.net/uebersicht/" target="_blank" rel="noreferrer">Or download the app ↗</a></li><li><strong>Run this in the Nekomaci project folder</strong><code>./install.sh</code><span>It adds only Nekomaci. Other widgets stay untouched.</span></li><li><strong>Open Übersicht, then make it yours</strong><span>Enable widget interaction in Übersicht’s preferences (allow Accessibility access if requested), then click ⚙ below the clock. Desktop choices are saved in the widget folder. This browser preview has its own separate settings.</span></li></ol>
+    <div class="setup-note">Clock ticks stay local, with no shell polling. Classic desk optionally samples local system stats about every 15 seconds; browser figures are clearly labelled samples.</div>
+  </dialog>
+  <noscript>Nekomaci needs JavaScript to keep time. Everything runs locally; no account or internet connection is required.</noscript>
+</body>
+</html>

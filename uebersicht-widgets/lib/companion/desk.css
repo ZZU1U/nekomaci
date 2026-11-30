@@ -1,0 +1,17 @@
+.scene[data-arrangement=desk] { flex-direction:column;align-items:center;gap:14px; }
+.desk-top,.desk-shelf { display:flex;align-items:flex-end;gap:calc(8px * var(--scale)); }
+.desk-top .scene-caption,.desk-clock-caption { height:22px; }
+.desk-clock-caption { display:flex;align-items:flex-end;justify-content:center;color:var(--sign-ink); }
+.desk-clock-caption .reference-text { height:11px; }
+.desk-clock-caption .small-meridiem { font:8px var(--mono);margin-left:4px; }
+.desk-monitor { width:100%; }
+.desk-status { margin:0 0 5px;text-align:center;font:8px/1.5 var(--mono);letter-spacing:.7px;color:var(--muted);max-width:100%; }
+.desk-status[data-status=sample] { color:var(--red); }
+.desk-status[data-status=error],.desk-status[data-status=unavailable] { color:var(--red); }
+.desk-shelf { justify-content:center; }
+.desktop-preview[data-arrangement=desk] { height:660px; }
+[data-wallpaper=dusk] .desk-status,[data-wallpaper=dusk] .desk-clock-caption { color:#d7e0da; }
+html[data-mode=widget] .desk-status { color:#69695f;text-shadow:0 1px #fff,1px 0 #fff,-1px 0 #fff,0 -1px #fff; }
+html[data-mode=widget] .desk-clock-caption .reference-text { filter:drop-shadow(0 1px 0 #fff) drop-shadow(1px 0 0 #fff); }
+html[data-mode=widget] .settings-panel .layout-options { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media(max-width:450px) { .desktop-preview[data-arrangement=desk] { height:580px; } }

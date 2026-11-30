@@ -1,0 +1,28 @@
+Nekomaci — licensing boundaries
+
+New application code: Copyright (C) 2026 ZZU1U.
+The new application code is licensed under WTFPL version 2; see LICENSE.
+The copyright statement inside LICENSE identifies the author of the license
+document, not the owner of all assets in this repository.
+
+THIRD-PARTY MATERIAL — NOT COVERED BY THE CODE LICENSE
+
+The character sprites and foreground overlays in uebersicht-widgets/img/,
+the bitmap-lettering data in
+uebersicht-widgets/lib/companion/reference-bitmaps.js, and screenshots
+containing those graphics retain their original third-party rights.
+
+The original ねこみみ時計 / 猫刻 page credits 日下こかげ for shell artwork
+and 八ツ墓 for production/distribution. The local historical shell metadata
+also names もにたー. The original source is:
+https://web.archive.org/web/20041019215840/http://haka.sakura.ne.jp/neko/
+http://haka.sakura.ne.jp/neko/
+
+The artwork's public redistribution and hosting rights have not been
+confirmed. Attribution does not replace permission. This repository is
+private for personal experimentation until those rights are cleared.
+Do not treat the WTFPL code license as permission to publish, sell or
+redistribute the original or derived artwork.
+
+Lettering source/correction details:
+uebersicht-widgets/lib/companion/REFERENCE-LETTERING.md

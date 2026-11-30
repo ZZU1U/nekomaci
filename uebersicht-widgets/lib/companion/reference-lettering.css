@@ -1,0 +1,35 @@
+.reference-text {
+  display: inline-block;
+  width: auto;
+  height: 14px;
+  overflow: visible;
+  vertical-align: middle;
+}
+.girl-caption .reference-text { height: 12px; }
+.small-time .reference-text { height: calc(24px * var(--scale)); }
+.small-date {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.small-date .reference-text { height: calc(5px * var(--scale)); }
+.calendar-month {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-month .reference-text { height: 12px; }
+.calendar-weekdays .weekday,
+.calendar-grid .calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.calendar-weekdays .reference-text { height: 8px; }
+html[data-mode=widget] .calendar .reference-text,
+html[data-mode=widget] .girl-caption .reference-text {
+  filter: drop-shadow(0 1px 0 #fff) drop-shadow(1px 0 0 #fff);
+}
+html[data-mode=widget] .calendar .today .reference-text { filter: none; }

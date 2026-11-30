@@ -1,0 +1,61 @@
+/* The original clock's calendar is a little typeset grid, not a framed card. */
+.calendar {
+  width: 196px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sign-ink);
+  font-weight: 400;
+}
+.calendar-top {
+  margin-bottom: 5px;
+  min-height: 23px;
+}
+.calendar button { color: inherit; }
+.calendar-month {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.calendar-nav {
+  opacity: .35;
+  min-width: 20px;
+}
+.calendar:hover .calendar-nav,
+.calendar:focus-within .calendar-nav { opacity: 1; }
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7,1fr);
+  text-align: center;
+  border: 1px solid currentColor;
+  padding: 3px 0 2px;
+  margin-bottom: 6px;
+}
+.calendar-weekdays .weekday {
+  font-size: 10px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+.calendar-grid { row-gap: 1px; }
+.calendar-grid .calendar-day {
+  height: 21px;
+  line-height: 21px;
+  font-size: 16px;
+  color: inherit;
+}
+.calendar-grid .today {
+  background: var(--sign-ink);
+  color: #fff;
+  font-weight: 400;
+}
+[data-wallpaper=dusk] .calendar { color: #d7e0da; }
+[data-wallpaper=dusk] .calendar-grid .today {
+  background: #d7e0da;
+  color: #34424b;
+}
+html[data-mode=widget] .calendar {
+  /* A one-pixel light edge keeps the unboxed ink readable on dark wallpaper. */
+  text-shadow: 0 1px #fff, 1px 0 #fff, -1px 0 #fff, 0 -1px #fff;
+}
+html[data-mode=widget] .calendar-grid .today { text-shadow: none; }

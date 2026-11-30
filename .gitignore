@@ -1,0 +1,25 @@
+.DS_Store
+node_modules/
+.cache/
+artifacts/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+# Historical/reference material stays local, not in the distributable repo.
+/monitor/
+/nekogel/
+/nekor34/
+/PLAN.md
+/PLAN-2.md
+/uebersicht-widgets/nekogel
+/uebersicht-widgets/nekor34
+/uebersicht-widgets/lib/config.js
+/uebersicht-widgets/lib/girls.js
+/tools/build-girls.py
+__pycache__/
+*.pyc
+uebersicht-widgets/lib/companion/.settings.json
+uebersicht-widgets/lib/companion/.settings.json.tmp

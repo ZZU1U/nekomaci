@@ -1,0 +1,19 @@
+{
+  "name": "nekomaci",
+  "version": "3.0.0",
+  "private": true,
+  "license": "WTFPL",
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/ZZU1U/nekomaci.git" },
+  "bugs": { "url": "https://github.com/ZZU1U/nekomaci/issues" },
+  "keywords": ["nekomimi","pixel-art","clock","macos","uebersicht","desktop-widget","local-first","static-site"],
+  "type": "module",
+  "description": "A little company, around the clock. A local-first nekomimi desktop companion.",
+  "scripts": {
+    "dev": "node tools/preview.mjs",
+    "build": "node tools/build-site.mjs",
+    "preview": "node tools/preview.mjs --dist",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node tools/check.mjs"
+  }
+}
