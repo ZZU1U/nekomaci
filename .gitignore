@@ -3,6 +3,7 @@ node_modules/
 .cache/
 artifacts/
 dist/
+/.native-build/
 coverage/
 *.log
 .env
