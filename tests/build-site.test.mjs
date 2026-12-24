@@ -59,10 +59,31 @@ test('static build includes the clean site, not local preferences, raw archives 
   const output=await buildSite(root);
   assert.equal(output,join(await realpath(root),'dist'));
   assert.match(await readFile(join(output,'index.html'),'utf8'),/\.\/lib\/companion\/app\.js/);
-  assert.match(await readFile(join(output,'lib/companion/index.html'),'utf8'),/src="app\.js"/);
+  assert.match(await readFile(join(output,'lib/companion/index.html'),'utf8'),/src="app\.js\?v=[a-f0-9]{12}"/);
   for(const name of SITE_FILES)assert.ok((await lstat(join(output,'lib/companion',name))).isFile());
   for(const name of ['lib/companion/.settings.json','lib/companion/private-unused.js','lib/config.js','nekor34','monitor'])await assert.rejects(lstat(join(output,name)),{code:'ENOENT'});
   assert.equal(await readFile(join(output,'NOTICE.txt'),'utf8'),'fixture asset notice');
+});
+test('both static entries invalidate changed assets without changing the source widget', async t => {
+  const {root, companion} = await fixture(t);
+  const source = await readFile(join(companion, 'index.html'), 'utf8');
+  async function build() {
+    const output = await buildSite(root);
+    const html = await readFile(join(output, 'lib/companion/index.html'), 'utf8');
+    assert.equal(await readFile(join(output, 'index.html'), 'utf8'), rootEntry(html));
+    assert.equal(await readFile(join(companion, 'index.html'), 'utf8'), source);
+    const [, css, js] = html.match(/href="(studio\.css\?v=[a-f0-9]{12})".*src="(app\.js\?v=[a-f0-9]{12})"/);
+    return {css, js};
+  }
+  const original = await build();
+  await writeFile(join(companion, 'app.js'), 'updated script');
+  const script = await build();
+  assert.notEqual(script.js, original.js);
+  assert.equal(script.css, original.css);
+  await writeFile(join(companion, 'studio.css'), 'updated styles');
+  const styles = await build();
+  assert.equal(styles.js, script.js);
+  assert.notEqual(styles.css, script.css);
 });
 test('rebuilding an owned dist removes stale generated files',async t=>{
   const {root}=await fixture(t);const output=await buildSite(root);

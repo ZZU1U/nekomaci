@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { copyFile, lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,13 +11,29 @@ export const SITE_FILES = [
 ];
 const MARKER = '.nekomaci-build.json';
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const resourceAttribute = /\b(src|href)="([^"]*)"/g;
 
 export function rootEntry(html) {
-  return html.replace(/\b(src|href)="([^"]*)"/g,(original,attribute,value)=>{
+  return html.replace(resourceAttribute,(original,attribute,value)=>{
     if(!value || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(value))return original;
     return `${attribute}="./lib/companion/${value}"`;
   });
 }
+
+// A returning visitor can receive new HTML but still have the previous clock's
+// scripts and styles cached. Version direct asset URLs in both static entries.
+async function versionedEntry(directory) {
+  const html = await readFile(join(directory, 'index.html'), 'utf8');
+  const versions = new Map();
+  for (const [, , name] of html.matchAll(resourceAttribute)) {
+    if (!SITE_FILES.includes(name) || name === 'index.html' || versions.has(name)) continue;
+    const bytes = await readFile(join(directory, name));
+    versions.set(name, createHash('sha256').update(bytes).digest('hex').slice(0, 12));
+  }
+  return html.replace(resourceAttribute, (original, attribute, name) =>
+    versions.has(name) ? `${attribute}="${name}?v=${versions.get(name)}"` : original);
+}
+
 export async function buildSite(project=projectRoot) {
   const root=await realpath(project);
   const output=resolve(root,'dist');
@@ -43,7 +60,8 @@ export async function buildSite(project=projectRoot) {
   await copy(join(root,'uebersicht-widgets/lib/signs.js'),join(output,'lib/signs.js'));
   for(let i=0;i<10;i++)await copy(join(root,`uebersicht-widgets/img/girls/pose${i}.png`),join(output,`img/girls/pose${i}.png`));
   for(const i of [0,1,4,6,7,8,9])await copy(join(root,`uebersicht-widgets/img/girls/ov${i}.png`),join(output,`img/girls/ov${i}.png`));
-  const html=await readFile(join(root,'uebersicht-widgets/lib/companion/index.html'),'utf8');
+  const html=await versionedEntry(join(output,'lib/companion'));
+  await writeFile(join(output,'lib/companion/index.html'),html);
   await writeFile(join(output,'index.html'),rootEntry(html));
   await copy(join(root,'LICENSE'),join(output,'LICENSE.txt'));
   await copy(join(root,'NOTICE'),join(output,'NOTICE.txt'));
