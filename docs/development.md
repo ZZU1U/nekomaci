@@ -1,25 +1,33 @@
 # Development & architecture
 
-Nekomaci is a framework-free pixel clock with two hosts: a browser studio for
-making it yours, and an Übersicht layer for the Mac desktop. The source is plain
-HTML, CSS and ES modules. Nothing is bundled to run it, and the desktop widget
-does not need a build step.
+Nekomaci is a native Mac desktop clock. The optional web demo and legacy
+Übersicht widget share their own HTML, CSS and ES modules. Both renderers use
+the same sprites, overlays, board coordinates and bitmap lettering.
 
-For the public-facing tour, start with the [README](../README.md). This page is
-the deeper engineering note: how the pieces fit, what has actually been checked,
-and where the honest limits are.
+For setup, see [Run on your Mac](../README.md#run-on-your-mac) or the
+[optional Übersicht widget](#widget-setup).
 
 ## Repository map
 
 ```text
+Makefile                         macOS: make app / make test-native
+native/
+  build.sh, prepare-assets.mjs   Bundle shared art, compile Swift and sign locally
+  main.swift                     Menu, desktop window, wake and update scheduling
+  ClockFace.swift, Scene.swift   Native artwork, layout, sign masks, motion and rendering
+  Settings.swift, SavedCasts.swift   Local appearance and per-layout preferences
+  MenuCalendar.swift, TimerGirl.swift Month browser and elapsed-time countdown
+  DeskMetrics.swift              Local Mac system readings without shell polling
+  DesktopPlacement.swift, ArrangeSession.swift, ArrangeUI.swift   Display placement
+  LoginItem.swift, SmokeTest.swift   Opt-in login control and offscreen checks
 uebersicht-widgets/
   nekomimi-scene.jsx            Übersicht adapter: iframe host, no periodic command
   lib/
     signs.js                    Pose board/overlay table (generated, then hand-tuned)
     companion/
-      index.html                Studio + transparent desktop document
-      studio.css                Paper/ink visual system, responsive layout
-      widget-settings.css       Compact, desktop-only dressing room
+      index.html                Landing page, live preview and transparent widget
+      studio.css                Responsive page, scene and shared controls
+      widget-settings.css       Compact widget settings
       sign-art.js               Paper planes, SVG lettering, sprite/overlay composition
       reference-bitmaps.js      Original clock glyph data, generated from source artwork
       reference-lettering.js    Recolorable lettering paths, no font installation
@@ -35,7 +43,7 @@ uebersicht-widgets/
       REFERENCE-LETTERING.md    Lettering source, extraction and attribution
   img/girls/                    Ten transparent poses + seven crossing-arm overlays
 tools/
-  preview.mjs                   Loopback-only, dependency-free studio server
+  preview.mjs                   Loopback-only, dependency-free preview server
   build-site.mjs                Clean static build, explicit asset allow-list
   check.mjs                     Browser/tool/installer syntax checks
   build-reference-lettering.py  Optional standard-library glyph extractor
@@ -47,14 +55,30 @@ tests/                          Node test-runner suites for logic, host, install
 raw source archives, old v2 helpers and local settings may remain in an existing
 working copy, but are deliberately excluded from Git and the static build.
 
-## Two hosts, one scene
+## Native Mac app
 
-**Browser studio.** `npm run dev` starts `tools/preview.mjs`, a small HTTP server
+`make app` packages `.native-build/Nekomaci.app` using the existing Command Line
+Tools. The build copies only the required web artwork and converts its metadata
+into `ClockArt.json`. The executable needs neither a web view nor a JS runtime.
+The app renders its click-through desktop window at minute boundaries and after
+clock changes. Classic Desk samples local stats separately; the optional timer
+has its own deadline, independent of the wall clock and the visibility of the
+desktop. Only the timer tile is invalidated on a normal countdown tick. Timer
+completion and minute hops can coexist. Each layout has its own validated cast
+in local preferences. Calendar navigation is separate from the desktop date.
+
+Run `make test-native` on macOS for the native checks. See the [Mac guide](../native/README.md)
+for the manual desktop checklist and limits. The sections below describe the
+**web** implementation, including its separate settings and stats bridge.
+
+## Two web hosts, one scene
+
+**Web preview.** `npm run dev` starts `tools/preview.mjs`, a small HTTP server
 bound to `127.0.0.1`. It redirects `/` to the companion document, serves only
 files under `uebersicht-widgets`, rejects non-read methods, and confines paths to
 that root. The same document also runs from the hosted `dist/` build.
 
-**Mac desktop.** Übersicht loads `nekomimi-scene.jsx`, which deliberately does
+**Legacy Mac widget.** Übersicht loads `nekomimi-scene.jsx`, which deliberately does
 almost nothing: no recurring shell command, no clock logic, no build. It renders
 a transparent, pointer-events-none container and an iframe. The host bridge then:
 
@@ -72,8 +96,8 @@ versions that pass iframe clicks through. The relay posts translated coordinates
 back into the scene, where ordinary `elementFromPoint` hit-testing runs; no
 global mouse or keyboard hook is installed. Sizing is also posted across the
 bridge, so the desktop container follows the measured scene rather than
-reserving a fixed area. Installation links and setup dialogs are removed from the
-desktop document and exist only in the browser studio.
+reserving a fixed area. The Mac build instructions and widget setup dialog only
+appear on the landing page.
 
 ## The scene
 
@@ -102,9 +126,9 @@ near-white pixels rather than a white rectangle painted over the art. Lettering
 uses a 10% inset inside the paper outline, so the original proportions breathe
 without being distorted.
 
-The desktop dressing room is a compact 280px-wide panel; the host grows to the
-measured content height instead of reserving a fixed 650px. All controls fit
-without scrolling at the normal desktop size.
+The preview shows layout and shuffle controls below the clock. **Settings**
+expands the other controls. In the widget the same controls open in a 280px
+panel, and the host grows to the measured content height.
 
 ## Classic desk
 
@@ -118,21 +142,20 @@ It is intentionally built from the same scene pieces rather than a second app:
 
 The two data sources are deliberately different:
 
-- **Mac desktop:** real values, read locally through the Übersicht host. Sampling
+- **Übersicht widget:** real values, read locally through the host. Sampling
   happens about every 15 seconds **only** while the desk arrangement is selected, the
   document is visible, and the host is connected. Leaving the arrangement,
   hiding the page, or disconnecting stops the sampler; it is not a permanent
   once-a-second process. No new sample starts after unsubscribe, and any pending
   result is discarded. Nothing is sent over the network.
-- **Browser studio:** fixed, clearly labelled sample values. A browser cannot
-  read the visitor's macOS disk, CPU or memory, and the studio must never imply
-  that it can. The sample label is part of the UI, not a footnote.
+- **Web preview:** fixed sample values, labelled in the preview heading so the
+  label stays legible when the clock scales down on a phone.
 
 If the desk arrangement is not selected, the sampler has no reason to run and
 the existing three arrangements behave exactly as before. The analog clock uses
 real local time in both hosts; it is never faked for the browser preview.
 
-Native reading definitions:
+Widget reading definitions:
 
 - CPU is `100 - idle` from the second `top` snapshot, taken one second after
   the first. Only CPU-usage lines enter the host output, not process/network headers.
@@ -158,13 +181,33 @@ The scene posts only normalized enum/number/boolean values over a same-origin
 bridge. `host.js` writes `printf ... > .settings.json.tmp && mv -f ...` and
 requires an explicit `NEKOMACI_SAVED` receipt, because Übersicht does not
 propagate shell exit codes. Login-shell profile noise around the command output
-is tolerated. A failed write is surfaced in the dressing room; the in-memory
+is tolerated. A failed write is shown in widget settings; the in-memory
 settings still work for the session. Loading uses the same bridge: a shell runs
 once to read the file, never to tick the clock. Settings survive Übersicht
 restarts and port changes. Browser and desktop settings are intentionally
 separate.
 
-## Installer safety
+## Widget setup
+
+Use this only if you prefer the web clock on your desktop. Running both the
+native app and the widget shows two clocks. Neither depends on the other.
+
+1. If needed, get [Übersicht](https://tracesof.net/uebersicht/).
+2. From the project directory, check the intended link before creating it:
+
+   ```sh
+   ./install.sh --dry-run
+   ./install.sh
+   ```
+
+3. Open Übersicht or choose **Refresh All Widgets**. Enable interaction in
+   its preferences to use the controls. macOS may ask for Accessibility access.
+   Click **⚙** below the clock for settings or **↻** to shuffle characters.
+
+Keep the project in place: the widget links to it. For a custom widget folder,
+pass `--widgets-dir '/your/widget/folder'` to both commands.
+
+### Installer safety
 
 `install.sh` adds exactly one symlink:
 
@@ -185,26 +228,6 @@ Removal is symmetrical and manual: remove only the `nekomaci` symlink from the
 widget folder. Do not delete the project the link points at. For the legacy
 root-link layout, the linked source folder must not be removed; manage that
 symlink separately.
-
-## Why Übersicht, not a native widget?
-
-For this version, Übersicht gives the right transparent desktop layer,
-WebKit-rendered pixel art, and a low-friction local setup. The scene itself is
-ordinary HTML/CSS/JavaScript; Übersicht is only a small host.
-
-**AppKit is the sensible next host** if this becomes a standalone Mac app:
-borderless transparent windows, precise click-through, real keyboard input,
-notifications/alarms, and no separate Übersicht installation. That is a
-different distribution project, not a requirement for drawing a clock.
-
-WidgetKit's system-controlled update budget makes it a poor fit for this
-particular live, animated desktop-companion experience. Electron brings a whole
-Chromium runtime for a tiny clock; Tauri still needs native macOS window-layer
-work. Neither is necessary here.
-
-References: [Übersicht documentation](https://github.com/felixhageloh/uebersicht#readme),
-[Apple's WidgetKit update model](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date),
-[AppKit window levels](https://developer.apple.com/documentation/appkit/nswindow/level).
 
 ## Static build
 
@@ -279,6 +302,5 @@ clock or the tests. Full source and reproduction notes:
 
 Rights are split: new code is WTFPL, while the sprites, derived bitmap lettering
 and screenshots containing that art remain outside that license. Public
-redistribution and hosting rights have not been cleared, and the repository is
-private until they are. See the README's rights section, `NOTICE`, and the
-lettering document before publishing anything.
+redistribution and hosting rights have not been cleared. See the README's
+rights section, `NOTICE`, and the lettering document before publishing anything.

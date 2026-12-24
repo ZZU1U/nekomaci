@@ -25,6 +25,32 @@ test('root entry rewrites only relative resources, preserving anchors and extern
   assert.match(result,/src="\.\/lib\/companion\/app\.js"/);
   assert.match(result,/href="#home"/);assert.match(result,/href="https:\/\/example\.com\/"/);
 });
+test('the actual landing page and widget entry resolve the same bundled assets under a project prefix', async () => {
+  const source = await readFile(new URL('../uebersicht-widgets/lib/companion/index.html', import.meta.url), 'utf8');
+  const site = 'https://example.com/nekomaci/';
+  const companion = site + 'lib/companion/';
+  const assets = (html, base) => [...html.matchAll(/\b(?:src|href)="([^"#:]+)"/g)]
+    .map(([,path]) => new URL(path, base).href);
+  const bundled = assets(rootEntry(source), site);
+  assert.deepEqual(bundled, assets(source, companion));
+  assert.ok(bundled.includes(companion + 'app.js'));
+  for (const url of bundled) assert.ok(SITE_FILES.some(file => url === companion + file), url);
+});
+
+test('the Mac quickstart is available without JavaScript and widget setup stays optional', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const html = rootEntry(await readFile(new URL('../uebersicht-widgets/lib/companion/index.html', import.meta.url), 'utf8'));
+  const commands = 'make app\nopen .native-build/Nekomaci.app';
+  const [page, widget] = html.split('<dialog');
+  assert.ok(readme.includes(commands));
+  assert.ok(page.includes(commands));
+  assert.doesNotMatch(page, /install\.sh/);
+  assert.match(widget, /\.\/install\.sh --dry-run/);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(([,id]) => id);
+  assert.equal(new Set(ids).size, ids.length, 'each browser and widget control has one target');
+  for (const [,id] of html.matchAll(/aria-(?:controls|labelledby)="([^"]+)"/g)) assert.ok(ids.includes(id), id);
+});
+
 test('static build includes the clean site, not local preferences, raw archives or legacy code',async t=>{
   const {root,companion}=await fixture(t);
   await writeFile(join(companion,'.settings.json'),'PRIVATE SETTINGS');

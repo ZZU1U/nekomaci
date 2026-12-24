@@ -1,13 +1,13 @@
-# Hosting the static studio
+# Hosting the landing page
 
-The browser studio can be built into plain static files and served by any static
-host. The Mac desktop widget does not need hosting at all.
+The landing page and live clock preview build to static files. Neither the
+native Mac app nor the optional Übersicht widget needs hosting.
 
 > **Read the rights note first.** The build contains the original character
 > sprites, the derived bitmap lettering, and other artwork that is **not**
 > covered by the WTFPL code license. Public redistribution and hosting rights
-> have not been cleared. The repository is private and should stay private until
-> the rights holder clears that use. Do not publish a public demo or add a
+> have not been cleared. Public access to the code does not grant permission
+> to redistribute the artwork. Do not publish a public demo or add a
 > deploy button to this project without permission. See the
 > [README's rights section](../README.md#art-code-and-rights) and `NOTICE`.
 
@@ -76,8 +76,7 @@ are handled by the host.
 
 No configuration changes between the two. Resources resolve from their entry or
 module URL, so the same `dist/` can move from a custom domain root to a project
-subpath without rebuilding. If you later introduce client-side routes, that
-assumption would need revisiting; the studio currently has none.
+subpath without rebuilding. The page has no client-side routes.
 
 ## Check a local build
 
@@ -93,12 +92,11 @@ node tools/preview.mjs --dist --base=/nekomaci
 
 Then confirm:
 
-- the studio loads and the clock advances;
+- the Mac build instructions appear and the preview clock advances;
 - character art, overlays, calendar and lettering all render (no missing
   `img/girls` or module requests in the browser console);
-- changing theme, scale, time format, calendar and motion survives a reload;
-- the Classic desk arrangement shows its sample values with the SAMPLE label
-  visible — in the browser these are always samples, never the visitor's machine;
+- changing ink, scale, time format, calendar and motion survives a reload;
+- the Desk layout labels its sample readings as such;
 - under a subpath test, all of the above still works without 404s.
 
 The source preview server (`npm run dev`) serves the project, not `dist/`;
@@ -106,16 +104,15 @@ The source preview server (`npm run dev`) serves the project, not `dist/`;
 
 ## Operational notes
 
-- **No telemetry.** The hosted studio makes no analytics or tracking requests.
+- **No telemetry.** The page makes no analytics or tracking requests.
   The only network traffic is fetching the site's own files.
 - **No secrets.** There is nothing to configure and no server code to harden.
 - **No automatic deployment.** Publishing is a deliberate manual action by
   whoever controls the repository.
 - **Do not add public deploy buttons or badges** to the README while the art
-  rights and repository visibility are unresolved.
-- The Classic desk's real system readings appear only in the Mac/Übersicht host;
-  a hosted browser studio intentionally shows labelled sample values. Hosting
-  cannot turn those into real readings.
+  rights are unresolved.
+- Only the Mac app and the Übersicht widget show real system readings.
+  The web preview always shows labelled samples.
 
 ## Troubleshooting
 
@@ -125,5 +122,5 @@ The source preview server (`npm run dev`) serves the project, not `dist/`;
 | Missing art or modules under `/repo/` | Only part of `dist/` was uploaded, or a host-specific base path was added unnecessarily. Upload the whole output and keep the relative structure. |
 | An old version appears | The host is caching an earlier build; rebuild, redeploy, and hard-reload. |
 | Clock shows an unexpected time | The clock uses the browser/OS local time and time zone, not a fixed demo time. |
-| Desk stats look identical / say SAMPLE | Expected in the browser studio; real readings require the Übersicht desktop host with the desk arrangement selected and visible. |
+| Desk stats look identical | Expected in the browser. Use Classic Desk in the Mac app or Übersicht widget for local readings. |
 | Desk stats stop updating | Expected when the arrangement is left, the page is hidden, or the host disconnects; sampling resumes when the desk is active and visible again. |

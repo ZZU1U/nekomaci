@@ -8,7 +8,7 @@
   "bugs": { "url": "https://github.com/ZZU1U/nekomaci/issues" },
   "keywords": ["nekomimi","pixel-art","clock","macos","uebersicht","desktop-widget","local-first","static-site"],
   "type": "module",
-  "description": "A little company, around the clock. A local-first nekomimi desktop companion.",
+  "description": "A native macOS desktop clock with a live web preview and an optional Übersicht widget.",
   "scripts": {
     "dev": "node tools/preview.mjs",
     "build": "node tools/build-site.mjs",

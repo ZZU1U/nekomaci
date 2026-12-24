@@ -9,17 +9,21 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const widget = new URLSearchParams(location.search).has('widget');
 if (new URLSearchParams(location.search).has('hosted')) document.documentElement.dataset.hosted = 'true';
 const storageKey = 'nekomaci.companions.v3';
+// Center new previews, but keep the widget's bottom-left default and saved positions.
+const defaults = widget ? DEFAULTS : { ...DEFAULTS, position: 'center' };
 let storageAvailable = true;
 function readSettings() {
   let raw;
   try { raw = localStorage.getItem(storageKey); }
-  catch { storageAvailable = false; return { ...DEFAULTS }; }
-  try { return normalizeSettings(JSON.parse(raw)); }
-  catch { return { ...DEFAULTS }; }
+  catch { storageAvailable = false; return { ...defaults }; }
+  try { return normalizeSettings({ ...defaults, ...JSON.parse(raw) }); }
+  catch { return { ...defaults }; }
 }
 let settings = readSettings();
-let cast = createCast();
-let deskCast = [...CLASSIC_CAST];
+// Match the native clock's first four digits and date holder. On the web,
+// use the Mac preview's standing poses for the small Desk readings as well.
+let cast = widget ? createCast() : [0, 2, 6, 5, 4];
+let deskCast = widget ? [...CLASSIC_CAST] : [4, 2, 3, 0, 5, 6];
 let nativeStats = {status:'loading',data:null};
 let statsAvailable;
 let statsSubscribed = null;
@@ -46,22 +50,23 @@ function smallDate(parts) {
   return `${wordSvg(parts.weekday)}<span class="small-date-divider"> / </span>${wordSvg(parts.month)}${numberSvg(parts.day)}<span class="sr-only">${parts.weekday}, ${parts.month} ${parts.day}</span>`;
 }
 function deskStats() {return widget?nativeStats.data:SAMPLE_STATS;}
-function deskStatus() {
-  if(!widget)return {status:'sample',text:'SAMPLE STATS · NOT YOUR DEVICE'};
+function widgetDeskStatus() {
   if(parent===window||statsAvailable===false||nativeStats.status==='unavailable')return {status:'unavailable',text:'LIVE STATS REQUIRE ÜBERSICHT'};
   if(nativeStats.status==='live')return {status:'live',text:'LOCAL SYSTEM STATS · ABOUT EVERY 15 SECONDS'};
   if(nativeStats.status==='error')return {status:'error',text:'STATS UNAVAILABLE · RETRYING LOCALLY'};
   return {status:'loading',text:'READING LOCAL SYSTEM STATS…'};
 }
 function renderDesk(parts,now) {
-  const data=deskStats(),status=deskStatus();
+  const data=deskStats();
   const top=`<div class="desk-top"><div class="scene-group date-girl">${girl(deskCast[0],dateSign(parts),0)}<div class="scene-caption"></div></div>${settings.calendar?'<div class="calendar-wrap"><section class="calendar" aria-label="Calendar"></section></div>':''}<div class="scene-group analog-girl" role="img" aria-label="Analog clock, ${parts.hour}:${parts.minute}">${girl(deskCast[1],analogSign(now),1)}<div class="desk-clock-caption">${smallTime(parts)}</div></div></div>`;
   const shelf=[['os',2],['disk',3],['cpu',4],['memory',5]].map(([kind,i])=>`<div class="scene-group metric-girl" data-metric="${kind}" role="img" aria-label="${metricLabel(kind,data,!widget)}">${girl(deskCast[i],metricSign(kind,data),i)}</div>`).join('');
-  return `${top}<div class="desk-monitor"><p class="desk-status" data-status="${status.status}" role="status">${status.text}</p><div class="desk-shelf">${shelf}</div></div>`;
+  const status = widget && widgetDeskStatus();
+  const note = status ? `<p class="desk-status" data-status="${status.status}" role="status">${status.text}</p>` : '';
+  return `${top}<div class="desk-monitor">${note}<div class="desk-shelf">${shelf}</div></div>`;
 }
 function updateDeskStats() {
-  if(settings.layout!=='desk')return;
-  const data=deskStats(),status=deskStatus();
+  if(!widget || settings.layout!=='desk')return;
+  const data=deskStats(),status=widgetDeskStatus();
   $$('.metric-girl').forEach(element=>{const kind=element.dataset.metric;element.querySelector('.sign').innerHTML=metricSign(kind,data);element.setAttribute('aria-label',metricLabel(kind,data,!widget));});
   const label=$('.desk-status');if(label){label.textContent=status.text;label.dataset.status=status.status;}
 }
@@ -82,21 +87,23 @@ function renderScene(greet = false) {
   document.documentElement.style.setProperty('--sign-accent',palette.accent);
   scene.dataset.motion = settings.motion && !reducedMotion.matches ? 'on' : 'off';
   scene.dataset.arrangement=settings.layout;
-  preview.dataset.arrangement=settings.layout;
   let html = '';
   if(settings.layout==='desk')html=renderDesk(parts,now);
   if (settings.layout === 'parade' || settings.layout === 'small') {
-    html += `<div class="scene-group date-girl">${girl(cast[4],dateSign(parts),4)}<div class="scene-caption"></div></div>`;
+    html += `<div class="date-row"><div class="scene-group date-girl">${girl(cast[4],dateSign(parts),4)}<div class="scene-caption"></div></div>`;
+    if (settings.calendar && settings.layout === 'parade') html += '<div class="calendar-wrap"><section class="calendar" aria-label="Calendar"></section></div>';
+    html += '</div>';
   }
   if (settings.layout === 'small') {
     html += `<div class="small-clock"><div class="small-time">${smallTime(parts)}</div><div class="small-date">${smallDate(parts)}</div></div>`;
   }
-  if (settings.calendar && settings.layout === 'parade') html += '<div class="calendar-wrap"><section class="calendar" aria-label="Calendar"></section></div>';
   if (settings.layout !== 'small' && settings.layout !== 'desk') {
+    html += '<div class="digital-clock">';
     html += pair(parts.digits.slice(0,2),0,'hour');
     html += '<div class="colon" aria-hidden="true"><i></i><i></i></div>';
     html += pair(parts.digits.slice(2),2,'minute');
     if (!settings.hour24) html += `<span class="scene-meridiem">${parts.meridiem}</span>`;
+    html += '</div>';
   }
   scene.innerHTML = html;
   scene.setAttribute('aria-label',`${parts.hour}:${parts.minute}${settings.hour24 ? '' : ` ${parts.meridiem}`}, ${parts.weekday}, ${parts.month} ${parts.day}`);
@@ -153,8 +160,6 @@ function tick() {
     }
   }
   scene.dataset.colon = !settings.motion || reducedMotion.matches || parts.seconds%2===0 ? 'on' : 'off';
-  const hour = now.getHours();
-  $('#day-message').textContent = hour<6 ? 'A quiet little corner of the night.' : hour<12 ? 'A fresh day. A familiar little gang.' : hour<18 ? 'Nowhere to rush. One minute at a time.' : 'The day winds down. The gang stays close.';
 }
 function scheduleTick() {
   clearTimeout(clockTimer);
@@ -164,11 +169,11 @@ function scheduleTick() {
 }
 function fitScene() {
   const available = sceneSpace.clientWidth;
-  const maxHeight = widget ? Math.max(100,window.innerHeight-38) : preview.clientHeight-145;
-  const fit = Math.min(1,available/scene.offsetWidth,maxHeight/scene.offsetHeight);
+  // The page can grow with the scene. Only the desktop iframe limits its height.
+  const heightLimit = widget ? Math.max(100,window.innerHeight-38) / scene.offsetHeight : 1;
+  const fit = Math.min(1,available/scene.offsetWidth,heightLimit);
   scene.style.transform = `scale(${fit})`;
   sceneSpace.style.height = `${scene.offsetHeight*fit}px`;
-  sceneSpace.style.width = `${available}px`;
   // CSS transforms don't alter flex layout; position against the fitted bounds.
   const width = scene.offsetWidth*fit;
   const align = settings.position === 'right' ? available-width : settings.position === 'center' ? (available-width)/2 : 0;
@@ -180,6 +185,8 @@ function fitScene() {
   }
 }
 function syncControls() {
+  // Keep the sample warning outside the scaled artwork, even on a narrow phone.
+  if (!widget) $('#preview-label').textContent = settings.layout === 'desk' ? 'Web preview · Sample stats' : 'Web preview';
   $$('[data-layout]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.layout===settings.layout)));
   $$('[data-palette]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.palette===settings.palette)));
   $$('[data-scale]').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.scale)===settings.scale)));
@@ -188,7 +195,9 @@ function syncControls() {
   $('#calendar-toggle').checked = settings.calendar;
   $('#calendar-toggle').disabled = !['parade','desk'].includes(settings.layout);
   $('#motion-toggle').checked = settings.motion;
-  $('#saved-note').textContent = durableSaveFailed ? 'Could not save to disk. Check widget-folder permissions.' : storageAvailable ? 'Your choices stay on this device.' : 'Storage unavailable. Choices last for this visit.';
+  $('#saved-note').textContent = durableSaveFailed ? 'Could not save to disk. Check widget-folder permissions.'
+    : !storageAvailable ? 'Storage unavailable. Changes last for this visit.'
+    : widget ? 'Settings stay on this Mac.' : 'Preview settings only affect this browser.';
 }
 function changeSettings(patch) {
   settings = normalizeSettings({...settings,...patch});
@@ -199,13 +208,28 @@ function changeSettings(patch) {
   renderScene();
   if (widget && parent!==window) parent.postMessage({type:'nekomaci:settings',settings},location.origin);
 }
-function shuffle() {if(settings.layout==='desk')deskCast=createCast(Math.random,6);else cast=createCast();renderScene(true);}
+function shuffle() {
+  if (settings.layout === 'desk') deskCast = createCast(Math.random,6);
+  else {
+    const next = createCast();
+    // In Solo, a new group can still show the same character.
+    if (settings.layout === 'small' && next[4] === cast[4]) [next[0], next[4]] = [next[4], next[0]];
+    cast = next;
+  }
+  renderScene(true);
+}
 function toggleSettings(open) {
   settingsOpen = open;
   $('#settings-panel').classList.toggle('is-open',open);
-  $('#widget-settings').setAttribute('aria-expanded',String(open));
-  fitScene();
-  if (open) $('#close-settings').focus(); else $('#widget-settings').focus();
+  const trigger = widget ? $('#widget-settings') : $('#preview-settings');
+  trigger.setAttribute('aria-expanded',String(open));
+  if (widget) fitScene();
+  if (!open) trigger.focus();
+  else if (widget) $('#close-settings').focus();
+}
+function showWallpaper(name) {
+  preview.dataset.wallpaper = name;
+  $$('.wallpaper-swatch').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.wallpaper === name)));
 }
 
 document.addEventListener('click',event => {
@@ -216,10 +240,7 @@ document.addEventListener('click',event => {
   if (button.dataset.scale) changeSettings({scale:Number(button.dataset.scale)});
   if (button.dataset.format) changeSettings({hour24:button.dataset.format==='24'});
   if (button.dataset.position) changeSettings({position:button.dataset.position});
-  if (button.dataset.wallpaper) {
-    preview.dataset.wallpaper=button.dataset.wallpaper;
-    $$('.wallpaper-swatch').forEach(swatch => swatch.setAttribute('aria-pressed',String(swatch===button)));
-  }
+  if (button.dataset.wallpaper) showWallpaper(button.dataset.wallpaper);
   if (button.dataset.monthStep) {monthOffset += Number(button.dataset.monthStep);renderCalendar();$('.calendar-nav[data-month-step="'+button.dataset.monthStep+'"]').focus({preventScroll:true});}
   if (button.hasAttribute('data-today')) {monthOffset=0;renderCalendar();$('[data-today]').focus({preventScroll:true});}
 });
@@ -227,18 +248,24 @@ $('#calendar-toggle').addEventListener('change',event=>changeSettings({calendar:
 $('#motion-toggle').addEventListener('change',event=>changeSettings({motion:event.target.checked}));
 $('#shuffle').addEventListener('click',shuffle);
 $('#widget-shuffle').addEventListener('click',shuffle);
-$('#widget-settings').addEventListener('click',()=>toggleSettings(!settingsOpen));
-$('#close-settings').addEventListener('click',()=>toggleSettings(false));
-$('#reset').addEventListener('click',()=>{monthOffset=0;changeSettings(DEFAULTS);});
+$('#reset').addEventListener('click',()=>{
+  monthOffset = 0;
+  if (!widget) showWallpaper('paper');
+  changeSettings(defaults);
+});
 if (!widget) {
+  $('#preview-settings').addEventListener('click',()=>toggleSettings(!settingsOpen));
   $('#setup-button').addEventListener('click',()=>$('#setup-dialog').showModal());
   $('#close-setup').addEventListener('click',()=>$('#setup-dialog').close());
   $('#setup-dialog').addEventListener('click',event=>{if(event.target===$('#setup-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
 } else {
-  // Installation links/dialogs belong to the browser studio, not the desktop.
+  $('#widget-settings').addEventListener('click',()=>toggleSettings(!settingsOpen));
+  $('#close-settings').addEventListener('click',()=>toggleSettings(false));
   $('#setup-dialog').remove();
 }
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&widget&&settingsOpen)toggleSettings(false);});
+document.addEventListener('keydown',event=>{
+  if (event.key === 'Escape' && settingsOpen && !$('#setup-dialog')?.hasAttribute('open')) toggleSettings(false);
+});
 document.addEventListener('visibilitychange',()=>{scheduleTick();syncStatsSubscription(true);});
 window.addEventListener('pageshow',()=>{scheduleTick();syncStatsSubscription(true);});
 window.addEventListener('pagehide',()=>{if(widget&&parent!==window)parent.postMessage({type:'nekomaci:stats-subscribe',enabled:false},location.origin);});
@@ -266,9 +293,9 @@ window.addEventListener('message',event=>{
 });
 window.addEventListener('storage',event=>{if(event.key===storageKey||event.key===null){settings=readSettings();syncControls();renderScene();}});
 reducedMotion.addEventListener('change',()=>renderScene());
-window.addEventListener('resize',()=>{sceneSpace.style.width='';fitScene();});
-new ResizeObserver(()=>{sceneSpace.style.width='';fitScene();}).observe(preview);
-$('#timezone-label').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ').replaceAll('/',' / ');
+window.addEventListener('resize',fitScene);
+// Also fit after calendar navigation (months vary between four and six rows).
+new ResizeObserver(fitScene).observe(scene);
 syncControls();
 renderScene();
 scheduleTick();
